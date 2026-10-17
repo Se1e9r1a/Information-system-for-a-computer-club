@@ -38,10 +38,35 @@ CREATE TABLE tariffs (
     id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     hall_id BIGINT NOT NULL REFERENCES halls(id) ON UPDATE RESTRICT ON DELETE RESTRICT,
     name VARCHAR(100) NOT NULL,
-    price_per_hour NUMERIC(12,2) NOT NULL CHECK (price_per_hour >= 0),
-    is_active BOOLEAN NOT NULL DEFAULT TRUE,
+    tariff_type VARCHAR(20) NOT NULL
+        CHECK (tariff_type IN ('hourly', 'package', 'night')),
+    duration_minutes INTEGER,
+    start_time TIME,
+    end_time TIME,
+    price NUMERIC(12,2) NOT NULL CHECK (price >= 0),
+    is_active BOOLEAN NOT NULL DEFAULT FALSE,
     created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    UNIQUE (hall_id, name)
+    UNIQUE (hall_id, name),
+    CHECK (
+        (tariff_type = 'hourly'
+            AND duration_minutes IS NULL
+            AND start_time IS NULL
+            AND end_time IS NULL)
+        OR
+        (tariff_type = 'package'
+            AND duration_minutes IS NOT NULL
+            AND duration_minutes > 0
+            AND start_time IS NULL
+            AND end_time IS NULL)
+        OR
+        (tariff_type = 'night'
+            AND duration_minutes IS NOT NULL
+            AND duration_minutes = 600
+            AND start_time IS NOT NULL
+            AND start_time = TIME '22:00'
+            AND end_time IS NOT NULL
+            AND end_time = TIME '08:00')
+    )
 );
 
 CREATE TABLE sessions (
@@ -56,7 +81,7 @@ CREATE TABLE sessions (
     status VARCHAR(20) NOT NULL DEFAULT 'active'
         CHECK (status IN ('active', 'completed', 'force_terminated')),
     planned_minutes INTEGER NOT NULL CHECK (planned_minutes > 0 AND planned_minutes % 60 = 0),
-    hourly_rate_at_start NUMERIC(12,2) NOT NULL CHECK (hourly_rate_at_start >= 0),
+    tariff_price_at_start NUMERIC(12,2) NOT NULL CHECK (tariff_price_at_start >= 0),
     total_cost NUMERIC(12,2) NOT NULL DEFAULT 0 CHECK (total_cost >= 0),
     payment_source VARCHAR(20) NOT NULL DEFAULT 'cash'
         CHECK (payment_source IN ('cash', 'card', 'money_balance')),

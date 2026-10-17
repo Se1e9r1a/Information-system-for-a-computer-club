@@ -1,0 +1,14 @@
+BEGIN;
+
+DROP TABLE IF EXISTS public.operation_history CASCADE;
+DROP TABLE IF EXISTS public.payments CASCADE;
+DROP TABLE IF EXISTS public.session_extensions CASCADE;
+DROP TABLE IF EXISTS public.sessions CASCADE;
+DROP TABLE IF EXISTS public.tariffs CASCADE;
+DROP TABLE IF EXISTS public.computers CASCADE;
+DROP TABLE IF EXISTS public.users CASCADE;
+DROP TABLE IF EXISTS public.employees CASCADE;
+DROP TABLE IF EXISTS public.shifts CASCADE; 
+DROP TABLE IF EXISTS public.halls CASCADE;
+
+COMMIT;
