@@ -18,6 +18,7 @@ CREATE TABLE employees (
 
 CREATE TABLE users (
     id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    login VARCHAR(50) NOT NULL UNIQUE,
     full_name VARCHAR(150),
     phone VARCHAR(30),
     money_balance NUMERIC(12,2) NOT NULL DEFAULT 0 CHECK (money_balance >= 0),
@@ -72,8 +73,8 @@ CREATE TABLE tariffs (
 CREATE TABLE sessions (
     id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     computer_id BIGINT NOT NULL REFERENCES computers(id) ON UPDATE RESTRICT ON DELETE RESTRICT,
-    user_id BIGINT REFERENCES users(id) ON UPDATE RESTRICT ON DELETE SET NULL,
-    tariff_id BIGINT REFERENCES tariffs(id) ON UPDATE RESTRICT ON DELETE SET NULL,
+    user_id BIGINT REFERENCES users(id) NOT NULL ON UPDATE RESTRICT ON DELETE SET NULL,
+    tariff_id BIGINT REFERENCES tariffs(id) ON UPDATE RESTRICT ON DELETE RESTRICT,
     started_by BIGINT REFERENCES employees(id) ON UPDATE RESTRICT ON DELETE SET NULL,
     start_time TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
     planned_end_time TIMESTAMPTZ NOT NULL,
@@ -83,9 +84,6 @@ CREATE TABLE sessions (
     planned_minutes INTEGER NOT NULL CHECK (planned_minutes > 0 AND planned_minutes % 60 = 0),
     tariff_price_at_start NUMERIC(12,2) NOT NULL CHECK (tariff_price_at_start >= 0),
     total_cost NUMERIC(12,2) NOT NULL DEFAULT 0 CHECK (total_cost >= 0),
-    payment_source VARCHAR(20) NOT NULL DEFAULT 'cash'
-        CHECK (payment_source IN ('cash', 'card', 'money_balance')),
-    notes TEXT,
     CHECK (planned_end_time > start_time),
     CHECK (actual_end_time IS NULL OR actual_end_time >= start_time),
     CHECK (
@@ -110,7 +108,9 @@ CREATE TABLE payments (
         CHECK (payment_method IN ('cash', 'card', 'money_balance', 'system')),
     amount NUMERIC(12,2) NOT NULL CHECK (amount > 0),
     created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    comment TEXT
+    comment TEXT,
+    CHECK (operation_type <> 'top_up' OR user_id IS NOT NULL),
+    CHECK (payment_method <> 'money_balance' OR user_id IS NOT NULL)
 );
 CREATE INDEX ix_payments_created_at ON payments (created_at);
 CREATE INDEX ix_payments_user_id ON payments (user_id);
@@ -121,14 +121,28 @@ CREATE TABLE operation_history (
     client_id BIGINT REFERENCES users(id) ON UPDATE RESTRICT ON DELETE SET NULL,
     action VARCHAR(200) NOT NULL,
     computer_id BIGINT REFERENCES computers(id) ON UPDATE RESTRICT ON DELETE SET NULL,
-    amount NUMERIC(12,2) CHECK (amount IS NULL OR amount >= 0),
     session_id BIGINT REFERENCES sessions(id) ON UPDATE RESTRICT ON DELETE SET NULL,
     payment_id BIGINT REFERENCES payments(id) ON UPDATE RESTRICT ON DELETE SET NULL,
-    created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    details JSONB NOT NULL DEFAULT '{}'::jsonb
+    created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 CREATE INDEX ix_operation_history_created_at ON operation_history (created_at DESC);
 CREATE INDEX ix_operation_history_employee_id ON operation_history (employee_id);
+CREATE INDEX ix_operation_history_client_id ON operation_history (client_id);
 CREATE INDEX ix_operation_history_computer_id ON operation_history (computer_id);
+CREATE INDEX ix_operation_history_session_id ON operation_history (session_id);
+CREATE INDEX ix_operation_history_payment_id ON operation_history (payment_id);
+
+CREATE VIEW v_operation_history AS
+SELECT
+    oh.id,
+    u.login AS client_login,
+    oh.action,
+    c.pc_number,
+    p.amount,
+    oh.created_at
+FROM operation_history AS oh
+LEFT JOIN users AS u ON u.id = oh.client_id
+LEFT JOIN computers AS c ON c.id = oh.computer_id
+LEFT JOIN payments AS p ON p.id = oh.payment_id;
 
 COMMIT;

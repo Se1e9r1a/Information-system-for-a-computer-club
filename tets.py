@@ -1,6 +1,8 @@
 from services.database import get_connection
+from dotenv import load_dotenv
 
 connection = None
+load_dotenv()
 
 try:
     connection = get_connection()
@@ -15,4 +17,5 @@ except Exception as error:
 
 finally:
     if connection:
+        
         connection.close()
