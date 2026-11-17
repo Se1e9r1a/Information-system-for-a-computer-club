@@ -139,5 +139,3 @@ class LoginWindow(QDialog):
             return
         self.employee = employee
         self.accept()
-        self.employee = employee
-        self.accept()

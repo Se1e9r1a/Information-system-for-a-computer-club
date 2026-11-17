@@ -1,24 +1,22 @@
 import sys
-from PyQt6.QtWidgets import QApplication, QMessageBox
+from PyQt6.QtWidgets import QApplication
 from ui.windows.login_window import LoginWindow
+from ui.windows.main_window import MainWindow
 
 def main():
     app = QApplication(sys.argv)
-    window = LoginWindow()
-    window.showMaximized()
 
-    if window.exec():
-        employee = window.employee
-        role_names = {
-            "manager": "Управляющий",
-            "admin": "Администратор",
-        }
-        QMessageBox.information(
-            None,
-            "Авторизация",
-            f"Добро пожаловать, {employee['full_name']}!\n"
-            f"Ваша роль: {role_names.get(employee['role'], employee['role'])}"
-        )
+    login_window = LoginWindow()
+
+    if login_window.exec():
+        employee = login_window.employee
+
+        if employee:
+            main_window = MainWindow(employee)
+            main_window.showMaximized()
+
+            sys.exit(app.exec())
+
     sys.exit(0)
 
 if __name__ == "__main__":
