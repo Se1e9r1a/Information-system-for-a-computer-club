@@ -5,6 +5,11 @@ from PyQt6.QtWidgets import (
 from PyQt6.QtCore import Qt
 
 from ui.pages.halls_page import HallsPage
+from ui.pages.accounts_page import AccountsPage
+from ui.pages.guests_page import GuestsPage
+from ui.pages.reports_page import ReportsPage
+from ui.pages.tariffs_page import TariffsPage
+from ui.pages.history_page import HistoryPage
 from services.permission import has_permission
 
 
@@ -14,7 +19,10 @@ class MainWindow(QMainWindow):
 
         self.employee = employee
         self.setWindowTitle("Информационная система управления компьютерным клубом")
-        self.setMinimumSize(1100, 700)
+        self.setMinimumSize(860, 580)
+        area = self.screen().availableGeometry()
+        self.resize(min(1180, int(area.width() * 0.88)), min(760, int(area.height() * 0.85)))
+        self.move(area.center() - self.rect().center())
 
         self.setStyleSheet("""
             QMainWindow {
@@ -173,22 +181,15 @@ class MainWindow(QMainWindow):
         return sidebar
 
     def add_pages(self):
-        self.pages.addWidget(HallsPage())
+        self.pages.addWidget(HallsPage(self.employee))
 
-        for name in ["Тарифы", "Гости", "История", "Отчётность", "Учётные записи"]:
-            page = QWidget()
-            layout = QVBoxLayout(page)
-
-            label = QLabel(f"Раздел «{name}»")
-            label.setAlignment(Qt.AlignmentFlag.AlignCenter)
-            label.setStyleSheet("""
-                font-size: 22px;
-                font-weight: 600;
-                color: #aab8ca;
-            """)
-
-            layout.addWidget(label)
-            self.pages.addWidget(page)
+        self.pages.addWidget(TariffsPage(self.employee))
+        self.pages.addWidget(GuestsPage(self.employee))
+        self.pages.addWidget(HistoryPage())
+        if has_permission(self.employee, "reports.view"):
+            self.pages.addWidget(ReportsPage())
+        if has_permission(self.employee, "employees.manage"):
+            self.pages.addWidget(AccountsPage())
 
         self.change_page(0)
 

@@ -10,6 +10,7 @@ CREATE TABLE employees (
     id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     login VARCHAR(50) NOT NULL UNIQUE,
     password_hash TEXT NOT NULL,
+    phone VARCHAR(30),
     full_name VARCHAR(150) NOT NULL,
     role VARCHAR(20) NOT NULL CHECK (role IN ('admin', 'manager')),
     is_active BOOLEAN NOT NULL DEFAULT TRUE,
@@ -69,6 +70,19 @@ CREATE TABLE tariffs (
             AND end_time = TIME '08:00')
     )
 );
+
+CREATE TABLE IF NOT EXISTS reservations (
+    id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    computer_id BIGINT NOT NULL REFERENCES computers(id),
+    user_id BIGINT NOT NULL REFERENCES users(id),
+    tariff_id BIGINT NOT NULL REFERENCES tariffs(id),
+    starts_at TIMESTAMPTZ NOT NULL,
+    ends_at TIMESTAMPTZ NOT NULL CHECK (ends_at > starts_at),
+    minutes INTEGER NOT NULL CHECK (minutes > 0),
+    unit_price NUMERIC(12,2) NOT NULL,
+    cost NUMERIC(12,2) NOT NULL
+);
+CREATE INDEX IF NOT EXISTS ix_reservations_pc_time ON reservations(computer_id, starts_at);
 
 CREATE TABLE sessions (
     id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,

@@ -1,5 +1,6 @@
 from PyQt6.QtWidgets import QDialog, QLabel, QLineEdit, QPushButton, QVBoxLayout, QWidget
 from PyQt6.QtCore import Qt
+from psycopg2 import Error
 from services.auth import authenticate_employee
 
 class LoginWindow(QDialog):
@@ -89,6 +90,7 @@ class LoginWindow(QDialog):
 
         login_label = QLabel("Введите логин:")
         self.login_input = QLineEdit()
+        self.login_input.setMaxLength(50)
         self.login_input.setPlaceholderText("Логин")
         self.login_input.setFixedHeight(46)
 
@@ -130,7 +132,11 @@ class LoginWindow(QDialog):
         if not login or not password:
             self.error_label.setText("Заполните логин и пароль")
             return
-        employee = authenticate_employee(login, password)
+        try:
+            employee = authenticate_employee(login, password)
+        except Error:
+            self.error_label.setText("Не удалось подключиться к базе данных. Попробуйте ещё раз.")
+            return
 
         if employee is None:
             self.error_label.setText("Неверный логин или пароль")

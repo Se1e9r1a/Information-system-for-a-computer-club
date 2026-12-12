@@ -1,3 +1,5 @@
+from contextlib import closing, contextmanager
+from psycopg2.extras import RealDictCursor
 import os
 import psycopg2
 from dotenv import load_dotenv
@@ -12,3 +14,10 @@ def get_connection():
         host=os.getenv("DB_HOST"),
         port=os.getenv("DB_PORT"),
     )
+
+@contextmanager
+def database_cursor(*, as_dict=False):
+    factory = RealDictCursor if as_dict else None
+    with closing(get_connection()) as connection, connection:
+        with connection.cursor(cursor_factory=factory) as cursor:
+            yield cursor

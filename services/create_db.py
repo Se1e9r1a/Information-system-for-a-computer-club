@@ -6,7 +6,7 @@ DB_DIR = Path(__file__).resolve().parent.parent
 drop_file = DB_DIR / "db" / "drop_all.sql"
 create_file = DB_DIR / "db" / "schema.sql"
 
-add_data = DB_DIR / "migrations" / "seed.sql"
+add_data = DB_DIR / "migrations" / "demo.sql"
 
 with get_connection() as connection:
     with connection.cursor() as cursor:

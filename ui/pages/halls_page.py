@@ -4,7 +4,10 @@ from PyQt6.QtWidgets import (
 )
 from PyQt6.QtCore import Qt
 
-from repositories.computers import get_all_computers
+from repositories.computers import get_all_computers, get_computer_by_id
+from psycopg2 import Error
+from ui.dialog_style import DIALOG_STYLE
+from ui.windows.booking_dialog import BookingDialog
 
 
 STATUS_COLORS = {
@@ -25,8 +28,9 @@ STATUS_NAMES = {
 
 
 class HallsPage(QWidget):
-    def __init__(self):
+    def __init__(self, employee):
         super().__init__()
+        self.employee = employee
 
         self.setStyleSheet("""
             QWidget {
@@ -165,7 +169,11 @@ class HallsPage(QWidget):
 
     def load_computers(self):
         try:
-            for computer in get_all_computers():
+            computers = get_all_computers()
+            for grid in (self.basic_grid, self.vip_grid, self.vip_plus_grid):
+                while grid.count():
+                    grid.takeAt(0).widget().deleteLater()
+            for computer in computers:
                 self.add_computer_button(computer)
 
         except Exception as error:
@@ -214,50 +222,28 @@ class HallsPage(QWidget):
 
         if hall in grids:
             grid, row, column = grids[hall]
+            if hall == "VIP" and number == 16:
+                column = 4
             grid.addWidget(button, row, column)
 
     def open_computer(self, computer):
-        status = STATUS_NAMES.get(computer["status"], "Неизвестен")
-
-        QMessageBox.information(
-            self,
-            "Компьютер",
-            f"Компьютер № {computer['pc_number']}\n"
-            f"Зал: {computer['hall_name']}\n"
-            f"Статус: {status}"
-        )
+        try:
+            computer = get_computer_by_id(computer["id"])
+            if computer is None:
+                self.load_computers()
+                return
+            dialog = BookingDialog(self, computer, self.employee)
+            dialog.exec()
+            self.load_computers()
+        except Error:
+            QMessageBox.warning(self, "Бронирование", "Не удалось загрузить данные бронирования.")
 
     def show_status_legend(self):
         dialog = QDialog(self)
         dialog.setWindowTitle("Обозначения статусов")
         dialog.setFixedWidth(340)
 
-        dialog.setStyleSheet("""
-            QDialog {
-                background-color: #202c3e;
-                color: #e8edf7;
-            }
-
-            QLabel {
-                color: #e8edf7;
-                font-size: 14px;
-                border: none;
-                background: transparent;
-            }
-
-            QPushButton {
-                background-color: #3478c9;
-                color: white;
-                border: none;
-                border-radius: 8px;
-                padding: 9px 20px;
-                font-weight: bold;
-            }
-
-            QPushButton:hover {
-                background-color: #438ee5;
-            }
-        """)
+        dialog.setStyleSheet(DIALOG_STYLE)
 
         layout = QVBoxLayout(dialog)
         layout.setContentsMargins(22, 20, 22, 20)

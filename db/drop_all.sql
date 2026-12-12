@@ -2,6 +2,7 @@ BEGIN;
 
 DROP TABLE IF EXISTS public.operation_history CASCADE;
 DROP TABLE IF EXISTS public.payments CASCADE;
+DROP TABLE IF EXISTS public.reservations;
 DROP TABLE IF EXISTS public.sessions CASCADE;
 DROP TABLE IF EXISTS public.tariffs CASCADE;
 DROP TABLE IF EXISTS public.computers CASCADE;

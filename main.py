@@ -13,7 +13,7 @@ def main():
 
         if employee:
             main_window = MainWindow(employee)
-            main_window.showMaximized()
+            main_window.show()
 
             sys.exit(app.exec())
 
